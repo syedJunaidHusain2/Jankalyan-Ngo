@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import { FaArrowLeft } from "react-icons/fa";
 import {
   ApiError,
   deletePhoto,
@@ -144,9 +146,14 @@ function Panel({ onLoggedOut }) {
   return (
     <div className="admin-panel">
       <header className="admin-panel__header">
-        <h1>
-          🛠️ <Bi hi="एडमिन पैनल" en="Admin Panel" />
-        </h1>
+        <div className="admin-panel__title-group">
+          <Link to="/" className="admin-btn admin-btn--back admin-btn--small">
+            <FaArrowLeft /> <Bi hi="वेबसाइट" en="Back to Site" />
+          </Link>
+          <h1>
+            🛠️ <Bi hi="एडमिन पैनल" en="Admin Panel" />
+          </h1>
+        </div>
         <button type="button" className="admin-btn admin-btn--danger admin-btn--small" onClick={handleLogout}>
           🚪 <Bi hi="लॉगआउट" en="Logout" />
         </button>

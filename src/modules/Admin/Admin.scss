@@ -76,6 +76,12 @@ $ink: #111827;
     background: $red;
   }
 
+  &--back {
+    background: #334155;
+    color: #fff;
+    text-decoration: none;
+  }
+
   &--small {
     width: auto;
     min-height: 44px;
@@ -151,6 +157,39 @@ $ink: #111827;
         border-color: $primary;
       }
     }
+
+    .admin-password-field {
+      position: relative;
+      display: flex;
+      align-items: center;
+
+      input {
+        padding-right: 3.2rem;
+      }
+    }
+
+    .admin-password-toggle {
+      position: absolute;
+      right: 0.5rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      border: none;
+      border-radius: 10px;
+      background: transparent;
+      color: #4b5563;
+      font-size: 1.25rem;
+      cursor: pointer;
+
+      &:hover {
+        background: #f3f4f6;
+        color: $ink;
+        scale: 1;
+      }
+    }
   }
 
   &__home {
@@ -175,6 +214,7 @@ $ink: #111827;
     display: flex;
     align-items: center;
     justify-content: space-between;
+    flex-wrap: wrap;
     gap: 0.75rem;
     margin-bottom: 1rem;
 
@@ -186,6 +226,13 @@ $ink: #111827;
       gap: 0.5rem;
     }
   }
+
+  &__title-group {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
 }
 
 .admin-tabs {
@@ -195,15 +242,15 @@ $ink: #111827;
   margin-bottom: 1rem;
 }
 
-.admin-tab {
+.admin-panel .admin-tab {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 0.4rem;
   min-height: 60px;
-  border: 2px solid #d1d5db;
+  border: 2px solid #cbd5e1;
   border-radius: 14px;
-  background: #fff;
+  background: #f3f4f6;
   color: $ink;
   font-size: 1rem;
   font-family: inherit;
@@ -212,6 +259,7 @@ $ink: #111827;
   &:hover {
     scale: 1;
     border-color: $primary;
+    background: #eef2ff;
   }
 
   &.is-active {
