@@ -4,7 +4,15 @@ import "swiper/css";
 import "swiper/css/pagination";
 import "swiper/css/navigation";
 import { Pagination, Navigation, Autoplay } from "swiper/modules";
-import { FaChevronLeft, FaChevronRight, FaExpandAlt, FaTimes } from "react-icons/fa";
+import {
+  FaChevronLeft,
+  FaChevronRight,
+  FaExpandAlt,
+  FaFacebookF,
+  FaImages,
+  FaInstagram,
+  FaTimes,
+} from "react-icons/fa";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { fetchGallery } from "../../../utils/api.js";
 
@@ -197,7 +205,9 @@ export default function News() {
             <span className="section-badge">फोटो संग्रह • Event Gallery</span>
             <h2>कार्यक्रम गैलरी</h2>
             <span className="section-underline" />
-            <p className="section-sub">किसी भी फोटो पर टैप करके बड़ा देखें</p>
+            {eventImages.length > 0 && (
+              <p className="section-sub">किसी भी फोटो पर टैप करके बड़ा देखें</p>
+            )}
           </div>
 
           {loading ? (
@@ -207,7 +217,37 @@ export default function News() {
               ))}
             </div>
           ) : eventImages.length === 0 ? (
-            <p className="empty-gallery">अभी कोई कार्यक्रम फोटो उपलब्ध नहीं है।</p>
+            <div className="empty-gallery-card">
+              <span className="empty-gallery-icon" aria-hidden="true">
+                <FaImages />
+              </span>
+              <p className="empty-gallery-title">
+                नए कार्यक्रमों की झलकियाँ जल्द ही यहाँ जोड़ी जाएँगी।
+              </p>
+              <p className="empty-gallery-sub">
+                समिति की ताज़ा गतिविधियों के लिए हमारे सोशल मीडिया पेज से जुड़ें:
+              </p>
+              <div className="empty-gallery-socials">
+                <a
+                  href="https://www.instagram.com/allahabad_jankalyan_samiti_ngo/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="empty-social-pill"
+                >
+                  <FaInstagram />
+                  <span>Instagram</span>
+                </a>
+                <a
+                  href="https://www.facebook.com/allahabad.jankalyansamiti/photos"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="empty-social-pill"
+                >
+                  <FaFacebookF />
+                  <span>Facebook</span>
+                </a>
+              </div>
+            </div>
           ) : useEventSlider ? (
             <div className="slider-shell">
               <Swiper

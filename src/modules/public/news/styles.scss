@@ -163,11 +163,76 @@
     border-top: none;
   }
 
-  .empty-gallery {
+  .empty-gallery-card {
+    max-width: 520px;
+    margin: 0 auto;
+    padding: 1.75rem 1.25rem;
+    border-radius: 16px;
+    background: #f8fafc;
+    border: 1.5px dashed #cbd5e1;
     text-align: center;
-    color: #64748b;
-    margin: 1rem 0;
-    font-size: 1rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.55rem;
+
+    .empty-gallery-icon {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      background: #fef2f2;
+      color: #bf231d;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.4rem;
+      margin-bottom: 0.2rem;
+    }
+
+    .empty-gallery-title {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 600;
+      color: #1e293b;
+      line-height: 1.5;
+    }
+
+    .empty-gallery-sub {
+      margin: 0;
+      font-size: 0.86rem;
+      color: #64748b;
+      line-height: 1.5;
+    }
+
+    .empty-gallery-socials {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      margin-top: 0.55rem;
+    }
+
+    .empty-social-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.48rem 0.95rem;
+      border-radius: 999px;
+      background: #ffffff;
+      border: 1.5px solid #e2e8f0;
+      color: #1e293b;
+      font-size: 0.86rem;
+      font-weight: 600;
+      text-decoration: none;
+      transition: border-color 0.2s ease, color 0.2s ease, background 0.2s ease;
+
+      &:hover {
+        border-color: #bf231d;
+        color: #bf231d;
+        background: #fef2f2;
+      }
+    }
   }
 
   .events-grid {
