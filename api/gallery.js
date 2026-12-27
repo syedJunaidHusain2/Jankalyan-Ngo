@@ -20,6 +20,6 @@ export default withErrors(async (req, res) => {
   sendJson(res, 200, { items }, {
     "Cache-Control": fresh
       ? "no-store"
-      : "public, max-age=0, s-maxage=300, stale-while-revalidate=3600",
+      : "public, max-age=0, s-maxage=15, stale-while-revalidate=60",
   });
 });
