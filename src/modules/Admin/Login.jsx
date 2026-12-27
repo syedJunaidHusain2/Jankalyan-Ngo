@@ -1,75 +1,62 @@
 import { useState } from "react";
-import "./Login.scss";
-import { useNavigate } from "react-router-dom";
-import { db } from "../../firebase/firebaseConfig";
-import { getDoc, doc } from "firebase/firestore";
-import { CiHome } from "react-icons/ci";
 import { Link } from "react-router-dom";
+import { CiHome } from "react-icons/ci";
+import { ApiError, login } from "../../utils/api";
+import Bi from "./Bi";
 
-const Login = () => {
+export default function Login({ onSuccess }) {
   const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
+  const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
-  const navigate = useNavigate();
 
-  const handleLogin = async (e) => {
-    e.preventDefault();
-    setError("");
-    setLoading(true); // set loading
-  
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    setError(null);
+    setLoading(true);
     try {
-      const docRef = doc(db, "admin", "credentials");
-      const docSnap = await getDoc(docRef);
-  
-      if (docSnap.exists()) {
-        const savedPassword = docSnap.data().password;
-        console.log('savedPassword', savedPassword);
-        console.log('password',  password);
-        
-        if (password === savedPassword) {
-          sessionStorage.setItem("isAdmin", 'true');
-          console.log("Login success, redirecting...");
-          navigate("/admin");
-        } else {
-          setError("❌ Incorrect password.");
-        }
-      } else {
-        setError("⚠️ Admin credentials not found.");
-      }
+      await login(password);
+      onSuccess();
     } catch (err) {
-      console.error("Login error:", err);
-      setError("Something went wrong.");
+      if (err instanceof ApiError && err.code === "wrong_password") {
+        setError({ hi: "गलत पासवर्ड। कृपया दोबारा कोशिश करें।", en: "Wrong password. Please try again." });
+      } else if (err instanceof ApiError && err.code === "too_many_attempts") {
+        setError({ hi: "बहुत ज़्यादा कोशिशें। कुछ देर बाद दोबारा करें।", en: "Too many attempts. Please try again later." });
+      } else if (err instanceof ApiError && err.code === "server_not_configured") {
+        setError({ hi: "सर्वर अभी सेट नहीं है। डेवलपर से संपर्क करें।", en: "Server is not set up yet. Contact the developer." });
+      } else {
+        setError({ hi: "कुछ गड़बड़ हो गई। दोबारा कोशिश करें।", en: "Something went wrong. Please try again." });
+      }
     } finally {
-      setLoading(false); // stop loading
+      setLoading(false);
     }
   };
 
   return (
-    <div className="login-container">
-      <form className="login-card" onSubmit={handleLogin}>
-        <h2>🔐 Admin Login</h2>
+    <div className="admin-login">
+      <form className="admin-login__card" onSubmit={handleSubmit}>
+        <h1>
+          🔐 <Bi hi="एडमिन लॉगिन" en="Admin Login" />
+        </h1>
         {error && (
-          <p className="error" aria-live="assertive">
-            {error}
+          <p className="admin-message admin-message--error" role="alert">
+            <Bi {...error} />
           </p>
         )}
         <input
           type="password"
-          placeholder="Enter Admin Password"
+          autoComplete="current-password"
+          placeholder="पासवर्ड / Password"
           value={password}
-          onChange={(e) => setPassword(e.target.value)}
+          onChange={(event) => setPassword(event.target.value)}
           required
         />
-        {error && <p className="error">{error}</p>}
-        {loading ? <p>Logging in...</p> : <button type="submit">Login</button>}
-        <h3 className="home-link">
-          <Link to="/" className="link">
-            Home <CiHome className="home-icon" />
-          </Link>
-        </h3>
+        <button type="submit" className="admin-btn admin-btn--primary" disabled={loading}>
+          {loading ? <Bi hi="जाँच हो रही है…" en="Checking…" /> : <Bi hi="लॉगिन करें" en="Login" />}
+        </button>
+        <Link to="/" className="admin-login__home">
+          <CiHome /> <Bi inline hi="वेबसाइट पर जाएं" en="Go to website" />
+        </Link>
       </form>
     </div>
   );
-};
-
-export default Login;
+}

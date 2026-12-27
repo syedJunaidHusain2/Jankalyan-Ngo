@@ -6,7 +6,7 @@ import { FaLocationDot } from "react-icons/fa6";
 import { IoIosArrowForward } from "react-icons/io";
 import { Link } from "react-router-dom";
 import { navData } from "../../../utils/data";
-export default function Footer({ handlePayment }) {
+export default function Footer() {
   return (
     <footer className="footerContainer">
       <div className="footerContainer max-width">

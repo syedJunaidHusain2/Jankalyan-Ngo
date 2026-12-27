@@ -1,138 +1,302 @@
-import React, { useState, useEffect } from "react";
-import { auth, db } from "../../firebase/firebaseConfig";
-import { signOut } from "firebase/auth";
-import { collection, addDoc, getDocs, deleteDoc, doc } from "firebase/firestore";
-import { uploadToCloudinary } from "../../utils/uploadToCloudinary";
-import "./AdminPanel.scss";
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  ApiError,
+  deletePhoto,
+  fetchGallery,
+  getSession,
+  logout,
+  uploadPhoto,
+} from "../../utils/api";
+import { compressImage } from "../../utils/compressImage";
+import Bi from "./Bi";
+import Login from "./Login";
+import "./Admin.scss";
 
-const AdminPanel = () => {
-  const [formData, setFormData] = useState({ title: "", date: "", image: null });
-  const [preview, setPreview] = useState(null);
-  const [loading, setLoading] = useState(false);
-  const [section, setSection] = useState("event");
+const today = () => new Date().toISOString().slice(0, 10);
+
+const TABS = [
+  { type: "event", icon: "📸", hi: "इवेंट फोटो", en: "Event Photos" },
+  { type: "news", icon: "📰", hi: "समाचार", en: "News" },
+];
+
+function Panel({ onLoggedOut }) {
+  const [type, setType] = useState("event");
   const [items, setItems] = useState([]);
+  const [listLoading, setListLoading] = useState(true);
+  const [picked, setPicked] = useState([]); // [{ file, preview }]
+  const [title, setTitle] = useState("");
+  const [date, setDate] = useState(today());
+  const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState(null); // { done, total }
+  const [message, setMessage] = useState(null); // { kind, hi, en }
+  const fileInput = useRef(null);
+
+  const handleError = useCallback(
+    (error) => {
+      if (error instanceof ApiError && error.status === 401) return onLoggedOut();
+      setMessage({
+        kind: "error",
+        hi: "कुछ गड़बड़ हो गई। इंटरनेट जाँचकर दोबारा कोशिश करें।",
+        en: "Something went wrong. Check your internet and try again.",
+      });
+    },
+    [onLoggedOut],
+  );
+
+  const refresh = useCallback(
+    async (galleryType) => {
+      setListLoading(true);
+      try {
+        setItems(await fetchGallery(galleryType, { fresh: true }));
+      } catch (error) {
+        handleError(error);
+      } finally {
+        setListLoading(false);
+      }
+    },
+    [handleError],
+  );
 
   useEffect(() => {
-    const fetchItems = async () => {
-      const snapshot = await getDocs(collection(db, section));
-      const data = snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
-      setItems(data);
-    };
-    fetchItems();
-  }, [section]);
+    refresh(type);
+  }, [type, refresh]);
 
-  const handleInputChange = (e) => {
-    const { name, value, files } = e.target;
-    if (name === "image") {
-      setFormData({ ...formData, image: files[0] });
-      setPreview(URL.createObjectURL(files[0]));
-    } else {
-      setFormData({ ...formData, [name]: value });
-    }
+  // free the preview memory when photos are replaced / the page is left
+  useEffect(() => () => picked.forEach((entry) => URL.revokeObjectURL(entry.preview)), [picked]);
+
+  const switchTab = (next) => {
+    if (busy) return;
+    setType(next);
+    setPicked([]);
+    setMessage(null);
+    setTitle("");
   };
 
-  const handleDelete = async (id) => {
-    if (window.confirm("Are you sure you want to delete this item?")) {
-      await deleteDoc(doc(db, section, id));
-      setItems((prev) => prev.filter((item) => item.id !== id));
-    }
+  const handlePick = (event) => {
+    const files = Array.from(event.target.files || []);
+    event.target.value = "";
+    setMessage(null);
+    setPicked(files.map((file) => ({ file, preview: URL.createObjectURL(file) })));
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    if (!formData.image) return alert("Please select an image.");
+  const handleUpload = async (event) => {
+    event.preventDefault();
+    if (!picked.length) {
+      return setMessage({ kind: "error", hi: "पहले फोटो चुनें।", en: "Please choose a photo first." });
+    }
+    setBusy(true);
+    setMessage(null);
+    setProgress({ done: 0, total: picked.length });
+    let failed = 0;
 
-    setLoading(true);
+    for (const [index, entry] of picked.entries()) {
+      try {
+        const blob = await compressImage(entry.file);
+        await uploadPhoto(type, blob, { title: title.trim(), date });
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 401) return onLoggedOut();
+        failed += 1;
+      }
+      setProgress({ done: index + 1, total: picked.length });
+    }
+
+    setBusy(false);
+    setProgress(null);
+    setPicked([]);
+    if (type === "news") setTitle("");
+    setMessage(
+      failed === 0
+        ? { kind: "success", hi: "✅ अपलोड हो गया!", en: "Uploaded successfully!" }
+        : {
+            kind: "error",
+            hi: `${failed} फोटो अपलोड नहीं हो पाई। दोबारा कोशिश करें।`,
+            en: `${failed} photo(s) failed to upload. Please try again.`,
+          },
+    );
+    refresh(type);
+  };
+
+  const handleDelete = async (item) => {
+    const sure = window.confirm(
+      "क्या आप सच में इसे हटाना चाहते हैं?\nAre you sure you want to delete this?",
+    );
+    if (!sure) return;
+    setMessage(null);
     try {
-      const imageUrl = await uploadToCloudinary(formData.image);
-      const payload = {
-        imageUrl,
-        ...(section === "news" && {
-          title: formData.title,
-          date: formData.date,
-        }),
-        uploadedAt: Date.now(),
-      };
-      await addDoc(collection(db, section), payload);
-      alert("Upload successful!");
-      setFormData({ title: "", date: "", image: null });
-      setPreview(null);
-    } catch (err) {
-      console.error("Error uploading:", err);
-      alert("Upload failed. Check console.");
-    } finally {
-      setLoading(false);
+      await deletePhoto(item.id);
+      setItems((current) => current.filter((entry) => entry.id !== item.id));
+      setMessage({ kind: "success", hi: "🗑️ हटा दिया गया।", en: "Deleted." });
+    } catch (error) {
+      handleError(error);
     }
   };
 
-  const handleLogout = () => {
-    signOut(auth).then(() => {
-      sessionStorage.removeItem("isAdmin");
-      window.location.href = "/";
-    });
+  const handleLogout = async () => {
+    try {
+      await logout();
+    } finally {
+      onLoggedOut();
+    }
   };
+
+  const isNews = type === "news";
 
   return (
     <div className="admin-panel">
-<header className="admin-header">
-  <h2>🛠️ Admin Panel</h2>
-  <nav className="admin-actions">
-    <button
-      onClick={() => setSection("event")}
-      className={section === "event" ? "active" : ""}
-    >
-      📸 Events
-    </button>
-    <button
-      onClick={() => setSection("news")}
-      className={section === "news" ? "active" : ""}
-    >
-      📰 News
-    </button>
-    <button onClick={handleLogout} className="logout-btn">
-      🚪 Logout
-    </button>
-  </nav>
-</header>
+      <header className="admin-panel__header">
+        <h1>
+          🛠️ <Bi hi="एडमिन पैनल" en="Admin Panel" />
+        </h1>
+        <button type="button" className="admin-btn admin-btn--danger admin-btn--small" onClick={handleLogout}>
+          🚪 <Bi hi="लॉगआउट" en="Logout" />
+        </button>
+      </header>
 
+      <nav className="admin-tabs">
+        {TABS.map((tab) => (
+          <button
+            key={tab.type}
+            type="button"
+            className={`admin-tab ${type === tab.type ? "is-active" : ""}`}
+            onClick={() => switchTab(tab.type)}
+          >
+            {tab.icon} <Bi hi={tab.hi} en={tab.en} />
+          </button>
+        ))}
+      </nav>
 
-      <form className="admin-form" onSubmit={handleSubmit}>
-        {section === "news" && (
+      {message && (
+        <p className={`admin-message admin-message--${message.kind}`} role="status">
+          <Bi hi={message.hi} en={message.en} />
+        </p>
+      )}
+
+      <form className="admin-card" onSubmit={handleUpload}>
+        <h2>
+          {isNews ? (
+            <Bi hi="नया समाचार जोड़ें" en="Add New News" />
+          ) : (
+            <Bi hi="नई फोटो जोड़ें" en="Add New Photos" />
+          )}
+        </h2>
+
+        {isNews && (
           <>
-            <input type="text"
-              name="title"
-              placeholder="News Title"
-              value={formData.title}
-              onChange={handleInputChange}
-              maxLength={20}
-              required />
-            <input type="date" name="date" value={formData.date} onChange={handleInputChange} required />
+            <label className="admin-field">
+              <Bi hi="समाचार का शीर्षक" en="News Title" />
+              <input
+                type="text"
+                value={title}
+                maxLength={200}
+                onChange={(event) => setTitle(event.target.value)}
+                required
+              />
+            </label>
+            <label className="admin-field">
+              <Bi hi="तारीख" en="Date" />
+              <input type="date" value={date} onChange={(event) => setDate(event.target.value)} required />
+            </label>
           </>
         )}
-        <input type="file" name="image" accept="image/*" onChange={handleInputChange} required />
-        {preview && <img className="image-preview" src={preview} alt="preview" />}
-        <button type="submit" disabled={loading}>{loading ? "Uploading..." : "Upload"}</button>
+
+        <input
+          ref={fileInput}
+          type="file"
+          accept="image/*"
+          multiple={!isNews}
+          hidden
+          onChange={handlePick}
+        />
+        <button
+          type="button"
+          className="admin-btn admin-btn--secondary"
+          disabled={busy}
+          onClick={() => fileInput.current?.click()}
+        >
+          📷 {isNews ? <Bi hi="फोटो चुनें" en="Choose Photo" /> : <Bi hi="फोटो चुनें" en="Choose Photos" />}
+        </button>
+
+        {picked.length > 0 && (
+          <div className="admin-previews">
+            {picked.map((entry) => (
+              <img key={entry.preview} src={entry.preview} alt="" />
+            ))}
+          </div>
+        )}
+
+        <button type="submit" className="admin-btn admin-btn--primary" disabled={busy || !picked.length}>
+          {busy && progress ? (
+            <Bi
+              hi={`अपलोड हो रहा है… ${progress.done} / ${progress.total}`}
+              en={`Uploading… ${progress.done} / ${progress.total}`}
+            />
+          ) : (
+            <>
+              ⬆️ <Bi hi={`अपलोड करें${picked.length ? ` (${picked.length})` : ""}`} en="Upload" />
+            </>
+          )}
+        </button>
       </form>
 
-      <div className="uploaded-list">
-        <h3>📋 Uploaded {section === "event" ? "Events" : "News"}</h3>
-        <div className="card-grid">
-          {items.map(item => (
-            <div key={item.id} className="admin-card">
-              <img src={item.imageUrl} alt="uploaded" />
-              {section === "news" && (
-                <>
-                  <h4>{item.title}</h4>
-                  <p>{new Date(item.date).toLocaleDateString()}</p>
-                </>
+      <section className="admin-list">
+        <h2>
+          <Bi hi={`अपलोड की गई फोटो (${items.length})`} en={`Uploaded Photos (${items.length})`} />
+        </h2>
+        {listLoading && (
+          <p className="admin-empty">
+            <Bi hi="लोड हो रहा है…" en="Loading…" />
+          </p>
+        )}
+        {!listLoading && items.length === 0 && (
+          <p className="admin-empty">
+            <Bi hi="अभी कोई फोटो नहीं है।" en="No photos yet." />
+          </p>
+        )}
+        <div className="admin-grid">
+          {items.map((item) => (
+            <article key={item.id} className="admin-item">
+              <img src={item.thumb} alt={item.title || "photo"} loading="lazy" />
+              {isNews && (
+                <div className="admin-item__text">
+                  <strong>{item.title}</strong>
+                  <small>{item.date}</small>
+                </div>
               )}
-              <button className="delete-btn" onClick={() => handleDelete(item.id)}>Delete</button>
-            </div>
+              <button
+                type="button"
+                className="admin-btn admin-btn--danger admin-btn--small"
+                onClick={() => handleDelete(item)}
+              >
+                🗑️ <Bi hi="हटाएं" en="Delete" />
+              </button>
+            </article>
           ))}
         </div>
-      </div>
+      </section>
     </div>
   );
-};
+}
 
-export default AdminPanel;
+export default function AdminPanel() {
+  const [status, setStatus] = useState("loading"); // loading | out | in
+
+  useEffect(() => {
+    getSession()
+      .then((session) => setStatus(session.authenticated ? "in" : "out"))
+      .catch(() => setStatus("out"));
+  }, []);
+
+  const goOut = useCallback(() => setStatus("out"), []);
+
+  if (status === "loading") {
+    return (
+      <div className="admin-login">
+        <p className="admin-empty">
+          <Bi hi="लोड हो रहा है…" en="Loading…" />
+        </p>
+      </div>
+    );
+  }
+  if (status === "out") return <Login onSuccess={() => setStatus("in")} />;
+  return <Panel onLoggedOut={goOut} />;
+}

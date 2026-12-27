@@ -1,19 +1,6 @@
 import "./styles.scss";
-import { useEffect, useState } from "react";
-import { RxCross2 } from "react-icons/rx";
 
 export default function Hero() {
-  const [toggleData, setToggleData] = useState(false);
-  const toggleMore = () => {
-    setToggleData(!toggleData);
-  };
-  useEffect(() => {
-    if (toggleData) {
-      document.body.classList.add("no-scroll");
-    } else {
-      document.body.classList.remove("no-scroll");
-    }
-  }, [toggleData]);
   return (
     <section className="hero-section">
       <div className="max-width hero-inner">

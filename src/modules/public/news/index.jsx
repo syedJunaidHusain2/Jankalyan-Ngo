@@ -5,8 +5,15 @@ import "swiper/css/pagination";
 import { Pagination, Autoplay } from "swiper/modules";
 import { FaPlus, FaTimes } from "react-icons/fa";
 import { useState, useEffect } from "react";
-import { collection, getDocs } from "firebase/firestore";
-import { db } from "../../../firebase/firebaseConfig.js";
+import { fetchGallery } from "../../../utils/api.js";
+
+const formatDate = (value) => {
+  if (!value) return "";
+  const date = new Date(`${value}T00:00:00`);
+  return Number.isNaN(date.getTime())
+    ? value
+    : date.toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" });
+};
 
 export default function News() {
   const [selectedImage, setSelectedImage] = useState(null);
@@ -14,33 +21,15 @@ export default function News() {
   const [eventImages, setEventImages] = useState([]);
 
   useEffect(() => {
+    // The API already returns both lists newest-first.
     const fetchData = async () => {
       try {
-        const newsSnapshot = await getDocs(collection(db, "news"));
-        const newsData = newsSnapshot.docs
-          .map((doc) => ({
-            id: doc.id,
-            ...doc.data(),
-          }))
-          .sort((a, b) => {
-            const dateA = a.createdAt?.toDate?.() || new Date(0);
-            const dateB = b.createdAt?.toDate?.() || new Date(0);
-            return dateB - dateA; // Newest first
-          });
-        setNewsList(newsData);
-
-        const querySnapshot = await getDocs(collection(db, "event"));
-        const imageData = querySnapshot.docs
-          .map((doc) => ({
-            id: doc.id,
-            ...doc.data(),
-          }))
-          .sort((a, b) => {
-            const dateA = a.createdAt?.toDate?.() || new Date(0);
-            const dateB = b.createdAt?.toDate?.() || new Date(0);
-            return dateB - dateA; // Newest first
-          });
-        setEventImages(imageData);
+        const [news, events] = await Promise.all([
+          fetchGallery("news"),
+          fetchGallery("event"),
+        ]);
+        setNewsList(news);
+        setEventImages(events);
       } catch (error) {
         console.error("Error fetching data:", error);
       }
@@ -61,7 +50,7 @@ export default function News() {
     return result;
   };
 
-  const eventChunks = chunkArray(eventImages, 3);
+  const eventChunks = chunkArray(eventImages, 3).filter((chunk) => chunk.length > 0);
 
   return (
     <section className="event-box content-heading max-width">
@@ -88,15 +77,16 @@ export default function News() {
                 <div className="news-card">
                   <div className="news-img">
                     <img
-                      src={item.imageUrl}
+                      src={item.thumb}
                       alt={item.title}
                       className="slider-image"
-                      onClick={() => openImage(item.imageUrl)}
+                      loading="lazy"
+                      onClick={() => openImage(item.url)}
                     />
                   </div>
                   <div className="news-details">
                     <h3 className="news-title">{item.title}</h3>
-                    <a className="news-date">{item.date}</a>
+                    <span className="news-date">{formatDate(item.date)}</span>
                   </div>
                 </div>
               </SwiperSlide>
@@ -129,10 +119,11 @@ export default function News() {
                   <SwiperSlide key={idx}>
                     <div
                       className="events-card"
-                      onClick={() => openImage(item.imageUrl)}
+                      onClick={() => openImage(item.url)}
                     >
                       <img
-                        src={item.imageUrl}
+                        src={item.thumb}
+                        loading="lazy"
                         alt={`event-${idx}`}
                         className="event-image"
                       />
