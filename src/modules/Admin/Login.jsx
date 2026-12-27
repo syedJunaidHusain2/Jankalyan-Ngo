@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { CiHome } from "react-icons/ci";
-import { FaEye, FaEyeSlash } from "react-icons/fa";
+import { FaArrowLeft, FaEye, FaEyeSlash, FaLock } from "react-icons/fa";
+import logo from "../../assets/images/logomain.jpg";
 import { ApiError, login } from "../../utils/api";
 import Bi from "./Bi";
 
@@ -36,19 +36,26 @@ export default function Login({ onSuccess }) {
   return (
     <div className="admin-login">
       <form className="admin-login__card" onSubmit={handleSubmit}>
-        <h1>
-          🔐 <Bi hi="एडमिन लॉगिन" en="Admin Login" />
-        </h1>
+        <div className="admin-login__brand">
+          <img src={logo} alt="जनकल्याण समिति" className="admin-login__logo" />
+          <h1>
+            <Bi hi="एडमिन लॉगिन" en="Admin Login" />
+          </h1>
+          <p className="admin-login__org">जनकल्याण समिति • प्रयागराज</p>
+        </div>
+
         {error && (
           <p className="admin-message admin-message--error" role="alert">
             <Bi {...error} />
           </p>
         )}
+
         <div className="admin-password-field">
+          <FaLock className="admin-password-icon" aria-hidden="true" />
           <input
             type={showPassword ? "text" : "password"}
             autoComplete="current-password"
-            placeholder="पासवर्ड / Password"
+            placeholder="पासवर्ड लिखें / Enter password"
             value={password}
             onChange={(event) => setPassword(event.target.value)}
             required
@@ -63,11 +70,13 @@ export default function Login({ onSuccess }) {
             {showPassword ? <FaEyeSlash /> : <FaEye />}
           </button>
         </div>
+
         <button type="submit" className="admin-btn admin-btn--primary" disabled={loading}>
           {loading ? <Bi hi="जाँच हो रही है…" en="Checking…" /> : <Bi hi="लॉगिन करें" en="Login" />}
         </button>
+
         <Link to="/" className="admin-login__home">
-          <CiHome /> <Bi inline hi="वेबसाइट पर जाएं" en="Go to website" />
+          <FaArrowLeft /> <Bi inline hi="वेबसाइट पर वापस जाएं" en="Back to website" />
         </Link>
       </form>
     </div>

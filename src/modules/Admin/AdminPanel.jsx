@@ -1,6 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { FaArrowLeft } from "react-icons/fa";
+import {
+  FaArrowLeft,
+  FaCamera,
+  FaCheckCircle,
+  FaCloudUploadAlt,
+  FaExclamationCircle,
+  FaImages,
+  FaNewspaper,
+  FaSignOutAlt,
+  FaTrashAlt,
+} from "react-icons/fa";
+import logo from "../../assets/images/logomain.jpg";
 import {
   ApiError,
   deletePhoto,
@@ -17,19 +28,20 @@ import "./Admin.scss";
 const today = () => new Date().toISOString().slice(0, 10);
 
 const TABS = [
-  { type: "event", icon: "📸", hi: "इवेंट फोटो", en: "Event Photos" },
-  { type: "news", icon: "📰", hi: "समाचार", en: "News" },
+  { type: "event", icon: FaImages, hi: "इवेंट फोटो", en: "Event Photos" },
+  { type: "news", icon: FaNewspaper, hi: "समाचार", en: "News" },
 ];
+
+const LIMITS = { event: 200, news: 100 };
 
 function Panel({ onLoggedOut }) {
   const [type, setType] = useState("event");
   const [items, setItems] = useState([]);
   const [listLoading, setListLoading] = useState(true);
-  const [picked, setPicked] = useState([]); // [{ file, preview }]
+  const [picked, setPicked] = useState(null); // { file, preview }
   const [title, setTitle] = useState("");
   const [date, setDate] = useState(today());
   const [busy, setBusy] = useState(false);
-  const [progress, setProgress] = useState(null); // { done, total }
   const [message, setMessage] = useState(null); // { kind, hi, en }
   const fileInput = useRef(null);
 
@@ -63,71 +75,88 @@ function Panel({ onLoggedOut }) {
     refresh(type);
   }, [type, refresh]);
 
-  // free the preview memory when photos are replaced / the page is left
-  useEffect(() => () => picked.forEach((entry) => URL.revokeObjectURL(entry.preview)), [picked]);
+  useEffect(() => {
+    return () => {
+      if (picked?.preview) URL.revokeObjectURL(picked.preview);
+    };
+  }, [picked]);
 
   const switchTab = (next) => {
     if (busy) return;
     setType(next);
-    setPicked([]);
+    setPicked(null);
     setMessage(null);
     setTitle("");
   };
 
   const handlePick = (event) => {
-    const files = Array.from(event.target.files || []);
+    const file = event.target.files?.[0];
     event.target.value = "";
+    if (!file) return;
     setMessage(null);
-    setPicked(files.map((file) => ({ file, preview: URL.createObjectURL(file) })));
+    setPicked({ file, preview: URL.createObjectURL(file) });
   };
 
   const handleUpload = async (event) => {
     event.preventDefault();
-    if (!picked.length) {
+    if (!picked) {
       return setMessage({ kind: "error", hi: "पहले फोटो चुनें।", en: "Please choose a photo first." });
     }
-    setBusy(true);
-    setMessage(null);
-    setProgress({ done: 0, total: picked.length });
-    let failed = 0;
-
-    for (const [index, entry] of picked.entries()) {
-      try {
-        const blob = await compressImage(entry.file);
-        await uploadPhoto(type, blob, { title: title.trim(), date });
-      } catch (error) {
-        if (error instanceof ApiError && error.status === 401) return onLoggedOut();
-        failed += 1;
-      }
-      setProgress({ done: index + 1, total: picked.length });
+    if (items.length >= LIMITS[type]) {
+      return setMessage({
+        kind: "error",
+        hi: "फोटो की सीमा पूरी हो गई है। पहले कोई पुरानी फोटो हटाएं।",
+        en: "Photo limit reached. Please delete an old photo first.",
+      });
     }
 
-    setBusy(false);
-    setProgress(null);
-    setPicked([]);
-    if (type === "news") setTitle("");
-    setMessage(
-      failed === 0
-        ? { kind: "success", hi: "✅ अपलोड हो गया!", en: "Uploaded successfully!" }
-        : {
-            kind: "error",
-            hi: `${failed} फोटो अपलोड नहीं हो पाई। दोबारा कोशिश करें।`,
-            en: `${failed} photo(s) failed to upload. Please try again.`,
-          },
-    );
-    refresh(type);
+    setBusy(true);
+    setMessage(null);
+
+    try {
+      const blob = await compressImage(picked.file);
+      const newItem = await uploadPhoto(type, blob, { title: title.trim(), date });
+
+      setItems((current) => [newItem, ...current.filter((entry) => entry.id !== newItem.id)]);
+      setPicked(null);
+      if (type === "news") setTitle("");
+      setMessage({ kind: "success", hi: "फोटो सफलतापूर्वक अपलोड हो गई!", en: "Photo uploaded successfully!" });
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) return onLoggedOut();
+      if (error instanceof ApiError && error.code === "limit_reached") {
+        setMessage({
+          kind: "error",
+          hi: "फोटो की सीमा पूरी हो गई है। पहले कोई पुरानी फोटो हटाएं।",
+          en: "Photo limit reached. Please delete an old photo first.",
+        });
+      } else if (error instanceof ApiError && error.code === "too_large") {
+        setMessage({
+          kind: "error",
+          hi: "यह फोटो बहुत बड़ी है। कृपया दूसरी फोटो चुनें।",
+          en: "This photo is too large. Please choose another photo.",
+        });
+      } else {
+        setMessage({
+          kind: "error",
+          hi: "फोटो अपलोड नहीं हो पाई। दोबारा कोशिश करें।",
+          en: "Photo failed to upload. Please try again.",
+        });
+      }
+    } finally {
+      setBusy(false);
+    }
   };
 
   const handleDelete = async (item) => {
     const sure = window.confirm(
-      "क्या आप सच में इसे हटाना चाहते हैं?\nAre you sure you want to delete this?",
+      "क्या आप सच में इस फोटो को हटाना चाहते हैं?\nAre you sure you want to delete this photo?",
     );
     if (!sure) return;
     setMessage(null);
     try {
       await deletePhoto(item.id);
       setItems((current) => current.filter((entry) => entry.id !== item.id));
-      setMessage({ kind: "success", hi: "🗑️ हटा दिया गया।", en: "Deleted." });
+      setMessage({ kind: "success", hi: "फोटो हटा दी गई।", en: "Photo deleted." });
     } catch (error) {
       handleError(error);
     }
@@ -142,150 +171,215 @@ function Panel({ onLoggedOut }) {
   };
 
   const isNews = type === "news";
+  const maxLimit = LIMITS[type];
+  const usedCount = items.length;
+  const usagePct = Math.min(100, Math.round((usedCount / maxLimit) * 100));
+  const isFull = usedCount >= maxLimit;
+  const isAlmostFull = !isFull && usagePct >= 80;
+  const quotaState = isFull ? "full" : isAlmostFull ? "warn" : "ok";
 
   return (
-    <div className="admin-panel">
-      <header className="admin-panel__header">
-        <div className="admin-panel__title-group">
-          <Link to="/" className="admin-btn admin-btn--back admin-btn--small">
-            <FaArrowLeft /> <Bi hi="वेबसाइट" en="Back to Site" />
+    <div className="admin-shell">
+      {/* Clean single-row top navigation bar matching main site */}
+      <header className="admin-topbar">
+        <div className="admin-topbar__inner">
+          <Link to="/" className="admin-nav-btn">
+            <FaArrowLeft />
+            <span>वेबसाइट</span>
           </Link>
-          <h1>
-            🛠️ <Bi hi="एडमिन पैनल" en="Admin Panel" />
-          </h1>
+
+          <div className="admin-topbar__brand">
+            <img src={logo} alt="जनकल्याण समिति" />
+            <span>एडमिन पैनल</span>
+          </div>
+
+          <button type="button" className="admin-nav-btn admin-nav-btn--logout" onClick={handleLogout}>
+            <FaSignOutAlt />
+            <span>लॉगआउट</span>
+          </button>
         </div>
-        <button type="button" className="admin-btn admin-btn--danger admin-btn--small" onClick={handleLogout}>
-          🚪 <Bi hi="लॉगआउट" en="Logout" />
-        </button>
       </header>
 
-      <nav className="admin-tabs">
-        {TABS.map((tab) => (
-          <button
-            key={tab.type}
-            type="button"
-            className={`admin-tab ${type === tab.type ? "is-active" : ""}`}
-            onClick={() => switchTab(tab.type)}
-          >
-            {tab.icon} <Bi hi={tab.hi} en={tab.en} />
-          </button>
-        ))}
-      </nav>
+      <main className="admin-panel">
+        {/* Clean segmented tabs */}
+        <nav className="admin-tabs" aria-label="Section">
+          {TABS.map(({ type: tabType, icon: Icon, hi, en }) => (
+            <button
+              key={tabType}
+              type="button"
+              className={`admin-tab ${type === tabType ? "is-active" : ""}`}
+              onClick={() => switchTab(tabType)}
+            >
+              <Icon className="admin-tab__icon" />
+              <Bi hi={hi} en={en} />
+            </button>
+          ))}
+        </nav>
 
-      {message && (
-        <p className={`admin-message admin-message--${message.kind}`} role="status">
-          <Bi hi={message.hi} en={message.en} />
-        </p>
-      )}
-
-      <form className="admin-card" onSubmit={handleUpload}>
-        <h2>
-          {isNews ? (
-            <Bi hi="नया समाचार जोड़ें" en="Add New News" />
-          ) : (
-            <Bi hi="नई फोटो जोड़ें" en="Add New Photos" />
+        {/* Compact storage quota bar */}
+        <section className={`admin-quota admin-quota--${quotaState}`} aria-live="polite">
+          <div className="admin-quota__top">
+            <span className="admin-quota__label">
+              {isNews ? "समाचार सीमा / News Limit" : "इवेंट फोटो सीमा / Event Limit"}
+            </span>
+            <span className="admin-quota__count">
+              {usedCount} / {maxLimit}
+            </span>
+          </div>
+          <div className="admin-quota__bar">
+            <div className="admin-quota__fill" style={{ width: `${usagePct}%` }} />
+          </div>
+          {isFull && (
+            <p className="admin-quota__note">
+              सीमा पूरी हो गई है। नई फोटो जोड़ने के लिए पहले नीचे से कोई पुरानी फोटो हटाएं।
+            </p>
           )}
-        </h2>
+          {isAlmostFull && (
+            <p className="admin-quota__note">
+              केवल {maxLimit - usedCount} फोटो की जगह बची है।
+            </p>
+          )}
+        </section>
 
-        {isNews && (
-          <>
-            <label className="admin-field">
-              <Bi hi="समाचार का शीर्षक" en="News Title" />
-              <input
-                type="text"
-                value={title}
-                maxLength={200}
-                onChange={(event) => setTitle(event.target.value)}
-                required
-              />
-            </label>
-            <label className="admin-field">
-              <Bi hi="तारीख" en="Date" />
-              <input type="date" value={date} onChange={(event) => setDate(event.target.value)} required />
-            </label>
-          </>
-        )}
-
-        <input
-          ref={fileInput}
-          type="file"
-          accept="image/*"
-          multiple={!isNews}
-          hidden
-          onChange={handlePick}
-        />
-        <button
-          type="button"
-          className="admin-btn admin-btn--secondary"
-          disabled={busy}
-          onClick={() => fileInput.current?.click()}
-        >
-          📷 {isNews ? <Bi hi="फोटो चुनें" en="Choose Photo" /> : <Bi hi="फोटो चुनें" en="Choose Photos" />}
-        </button>
-
-        {picked.length > 0 && (
-          <div className="admin-previews">
-            {picked.map((entry) => (
-              <img key={entry.preview} src={entry.preview} alt="" />
-            ))}
+        {message && (
+          <div className={`admin-message admin-message--${message.kind}`} role="status">
+            {message.kind === "success" ? (
+              <FaCheckCircle className="admin-message__icon" />
+            ) : (
+              <FaExclamationCircle className="admin-message__icon" />
+            )}
+            <Bi hi={message.hi} en={message.en} />
           </div>
         )}
 
-        <button type="submit" className="admin-btn admin-btn--primary" disabled={busy || !picked.length}>
-          {busy && progress ? (
-            <Bi
-              hi={`अपलोड हो रहा है… ${progress.done} / ${progress.total}`}
-              en={`Uploading… ${progress.done} / ${progress.total}`}
-            />
-          ) : (
-            <>
-              ⬆️ <Bi hi={`अपलोड करें${picked.length ? ` (${picked.length})` : ""}`} en="Upload" />
-            </>
-          )}
-        </button>
-      </form>
-
-      <section className="admin-list">
-        <h2>
-          <Bi hi={`अपलोड की गई फोटो (${items.length})`} en={`Uploaded Photos (${items.length})`} />
-        </h2>
-        {listLoading && (
-          <p className="admin-empty">
-            <Bi hi="लोड हो रहा है…" en="Loading…" />
-          </p>
-        )}
-        {!listLoading && items.length === 0 && (
-          <p className="admin-empty">
-            <Bi hi="अभी कोई फोटो नहीं है।" en="No photos yet." />
-          </p>
-        )}
-        <div className="admin-grid">
-          {items.map((item) => (
-            <article key={item.id} className="admin-item">
-              <img src={item.thumb} alt={item.title || "photo"} loading="lazy" />
-              {isNews && (
-                <div className="admin-item__text">
-                  <strong>{item.title}</strong>
-                  <small>{item.date}</small>
-                </div>
+        {/* Simple step-by-step upload card */}
+        <form className="admin-card" onSubmit={handleUpload}>
+          <div className="admin-card__head">
+            <h2>
+              {isNews ? (
+                <Bi hi="नया समाचार जोड़ें" en="Add News Photo" />
+              ) : (
+                <Bi hi="नई इवेंट फोटो जोड़ें" en="Add Event Photo" />
               )}
-              <button
-                type="button"
-                className="admin-btn admin-btn--danger admin-btn--small"
-                onClick={() => handleDelete(item)}
-              >
-                🗑️ <Bi hi="हटाएं" en="Delete" />
-              </button>
-            </article>
-          ))}
-        </div>
-      </section>
+            </h2>
+          </div>
+
+          {isNews && (
+            <div className="admin-fields-row">
+              <label className="admin-field">
+                <span className="admin-field__label">समाचार का शीर्षक / Title *</span>
+                <input
+                  type="text"
+                  placeholder="जैसे: निःशुल्क नेत्र जांच शिविर"
+                  value={title}
+                  maxLength={200}
+                  onChange={(event) => setTitle(event.target.value)}
+                  required
+                />
+              </label>
+              <label className="admin-field admin-field--date">
+                <span className="admin-field__label">तारीख / Date *</span>
+                <input
+                  type="date"
+                  value={date}
+                  onChange={(event) => setDate(event.target.value)}
+                  required
+                />
+              </label>
+            </div>
+          )}
+
+          <input ref={fileInput} type="file" accept="image/*" hidden onChange={handlePick} />
+
+          {/* Tap-to-pick photo dropzone */}
+          {!picked ? (
+            <button
+              type="button"
+              className="admin-dropzone"
+              disabled={busy || isFull}
+              onClick={() => fileInput.current?.click()}
+            >
+              <span className="admin-dropzone__icon">
+                <FaCamera />
+              </span>
+              <Bi hi="यहाँ टैप करके फोटो चुनें" en="Tap here to choose a photo" />
+            </button>
+          ) : (
+            <div className="admin-picked-box">
+              <img src={picked.preview} alt="Selected preview" className="admin-picked-box__img" />
+              <div className="admin-picked-box__actions">
+                <button
+                  type="button"
+                  className="admin-btn admin-btn--ghost"
+                  disabled={busy}
+                  onClick={() => fileInput.current?.click()}
+                >
+                  <FaCamera />
+                  <Bi inline hi="दूसरी चुनें" en="Change" />
+                </button>
+                <button
+                  type="submit"
+                  className="admin-btn admin-btn--primary"
+                  disabled={busy || isFull}
+                >
+                  <FaCloudUploadAlt />
+                  {busy ? (
+                    <Bi inline hi="अपलोड हो रहा है…" en="Uploading…" />
+                  ) : (
+                    <Bi inline hi="अपलोड करें" en="Upload" />
+                  )}
+                </button>
+              </div>
+            </div>
+          )}
+
+          <p className="admin-optimize-note">
+            फोटो अपने आप हल्की (optimize) होकर सेव होती है
+          </p>
+        </form>
+
+        {/* Uploaded items list */}
+        <section className="admin-list">
+          <div className="admin-list__head">
+            <h2>
+              {isNews ? "अपलोड किए गए समाचार" : "अपलोड की गई फोटो"} ({items.length})
+            </h2>
+          </div>
+
+          {listLoading && <p className="admin-empty">लोड हो रहा है… / Loading…</p>}
+          {!listLoading && items.length === 0 && (
+            <p className="admin-empty">अभी कोई फोटो अपलोड नहीं है। / No photos yet.</p>
+          )}
+
+          <div className="admin-grid">
+            {items.map((item) => (
+              <article key={item.id} className="admin-item">
+                <img src={item.thumb} alt={item.title || "photo"} loading="lazy" />
+                {isNews && (
+                  <div className="admin-item__text">
+                    <strong>{item.title}</strong>
+                    <small>{item.date}</small>
+                  </div>
+                )}
+                <button
+                  type="button"
+                  className="admin-delete-btn"
+                  onClick={() => handleDelete(item)}
+                >
+                  <FaTrashAlt />
+                  <span>हटाएं / Delete</span>
+                </button>
+              </article>
+            ))}
+          </div>
+        </section>
+      </main>
     </div>
   );
 }
 
 export default function AdminPanel() {
-  const [status, setStatus] = useState("loading"); // loading | out | in
+  const [status, setStatus] = useState("loading");
 
   useEffect(() => {
     getSession()
@@ -298,9 +392,7 @@ export default function AdminPanel() {
   if (status === "loading") {
     return (
       <div className="admin-login">
-        <p className="admin-empty">
-          <Bi hi="लोड हो रहा है…" en="Loading…" />
-        </p>
+        <p className="admin-empty">लोड हो रहा है… / Loading…</p>
       </div>
     );
   }

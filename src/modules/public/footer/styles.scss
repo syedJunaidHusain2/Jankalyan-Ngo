@@ -1,138 +1,244 @@
-.footerContainer {
-  box-shadow: 0 0px 5px rgba(0, 0, 0, 0.2);
+.site-footer {
+  width: 100%;
+  background: #1e293b;
+  color: #e2e8f0;
+  font-family: "Poppins", "Segoe UI", system-ui, sans-serif;
+  border-top: 3px solid #bf231d;
 }
-.headerMiddle {
+
+.footer-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.75fr) minmax(0, 1.2fr);
+  gap: 2.5rem;
+  padding: 3rem 1.25rem 2.5rem !important;
+  box-sizing: border-box;
+
+  @media (max-width: 960px) {
+    grid-template-columns: 1fr 1fr;
+    gap: 2rem;
+
+    .footer-brand-col {
+      grid-column: 1 / -1;
+    }
+  }
+
+  @media (max-width: 640px) {
+    grid-template-columns: 1fr;
+    gap: 2rem;
+    padding: 2.25rem 1rem 2rem !important;
+  }
+}
+
+.footer-brand {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  img {
-    height: 5rem;
-  }
-}
-.link-box {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
- 
-  span {
-    margin-left: 0.5rem;
+  gap: 0.85rem;
+  margin-bottom: 1rem;
 
-  }
-  a {
-    text-decoration: none;
-    color: #bf231d !important;
-    &:hover {
-      color: black;
-    }
-  }
-}
-.contact-box {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  transition: all 0.3ms ease-in-out;
-}
-.footer-icon {
-  &:hover {
-    scale: 1.05;
-    transition: all 0.3ms ease-in-out;
-
-    cursor: pointer;
-  }
-}
-.social-media-box {
-  display: flex;
-  gap: 1.4rem;
-  justify-content: flex-end;
-  align-items: center;
-  font-size: 1.2rem;
-  transition: all 0.3ms ease-in-out;
-  transform: translateY(1px);
-
-  .youtube {
-    transition: 0.3s all ease-in-out;
-    &:hover {
-      color: rgb(255, 57, 57);
-      cursor: pointer;
-      scale: 1.3;
-    }
-  }
-  .insta {
-    transition: 0.3s all ease-in-out;
-    &:hover {
-      color: rgb(255, 57, 189);
-      cursor: pointer;
-      scale: 1.3;
-    }
-  }
-  .fb {
-    &:hover {
-      scale: 1.2;
-      cursor: pointer;
-      color: rgb(81, 81, 255);
-    }
-  }
-}
-//Admin Icon Style
-.admin-user {
-  color: #007bff;
-  font-size: 1.1em;
-  transition: transform 0.3s ease-in-out;
-  &:hover {
-    transform: scale(1.5);
-    color: #fff;
-    background-color: #007bff;
+  .footer-logo {
+    width: 56px;
+    height: 56px;
     border-radius: 50%;
-    cursor: pointer;
+    object-fit: contain;
+    background: #ffffff;
+    padding: 2px;
+    flex-shrink: 0;
+  }
+
+  h3 {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: #ffffff;
+    line-height: 1.25;
+  }
+
+  .footer-reg {
+    margin: 0.15rem 0 0;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #fbbf24;
   }
 }
 
-// FooterEnd
-.footer-end {
-  color: black;
+.footer-mission {
+  margin: 0 0 1.25rem;
+  font-size: 0.9rem;
+  line-height: 1.7;
+  color: #cbd5e1;
+  max-width: 380px;
+}
+
+.footer-socials {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  padding-top: 0.4rem !important;
-  padding-bottom: 0.4rem !important;
-  text-align: center;
-  a {
-    margin-right: 4px;
-    font-weight: 600;
+  gap: 0.6rem;
+}
+
+.footer-social-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.1);
+  color: #f8fafc;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.05rem;
+  text-decoration: none;
+  transition: background 0.2s ease, transform 0.15s ease;
+
+  &:hover {
+    background: #bf231d;
+    transform: translateY(-2px);
+  }
+
+  &--wa:hover {
+    background: #16a34a;
+  }
+}
+
+.footer-heading {
+  margin: 0 0 1rem;
+  font-size: 1rem;
+  font-weight: 700;
+  color: #ffffff;
+  position: relative;
+  padding-bottom: 0.55rem;
+
+  &::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 36px;
+    height: 3px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #bf231d, #f59e0b);
+  }
+}
+
+.footer-links {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+
+  .footer-link-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    color: #cbd5e1;
+    font-size: 0.92rem;
     text-decoration: none;
-    color: black;
+    cursor: pointer;
+    transition: color 0.2s ease, transform 0.15s ease;
+
+    .link-arrow {
+      font-size: 0.72rem;
+      color: #fbbf24;
+      flex-shrink: 0;
+    }
 
     &:hover {
-      color: #fff;
+      color: #ffffff;
+      transform: translateX(3px);
+    }
+
+    &--admin {
+      color: #fca5a5;
+      font-weight: 600;
+
+      &:hover {
+        color: #ffffff;
+      }
     }
   }
-  
 }
 
-@media (max-width: 1024px) {
-  .footerContainer {
-    padding: 2.7rem 1rem;
-    iframe {
-      width: 100%;
-    }
-    .headerMiddle {
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 2rem;
-      padding: 0;
+.footer-contact-list {
+  list-style: none;
+  margin: 0 0 1.1rem;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+
+  li {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.65rem;
+    font-size: 0.9rem;
+    line-height: 1.5;
+    color: #cbd5e1;
+  }
+
+  .contact-icon {
+    color: #fbbf24;
+    font-size: 0.95rem;
+    margin-top: 3px;
+    flex-shrink: 0;
+  }
+
+  a {
+    color: #e2e8f0;
+    font-size: 0.86rem;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+    transition: color 0.2s ease;
+
+    &:hover {
+      color: #ffffff;
+      text-decoration: underline;
     }
   }
-  .link-box {
-    justify-content: flex-end;
+}
+
+.footer-map-wrap {
+  width: 100%;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: #0f172a;
+}
+
+.footer-map {
+  width: 100%;
+  min-width: 100%;
+  height: 190px;
+  border: 0;
+  display: block;
+}
+
+// ---------- BOTTOM COPYRIGHT BAR ----------
+.footer-end-bar {
+  width: 100%;
+  background: #0f172a;
+  color: #94a3b8;
+  font-family: "Poppins", "Segoe UI", system-ui, sans-serif;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.footer-end-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  padding: 0.9rem 1.25rem !important;
+  font-size: 0.82rem;
+  box-sizing: border-box;
+
+  p {
+    margin: 0;
   }
-  .social-media-box {
-    gap: 19px;
-  }
-  .footer-end {
-    height: auto;
-    padding: 0.5rem;
-    p {
-      font-size: 13px;
-    }
+
+  @media (max-width: 640px) {
+    flex-direction: column;
+    text-align: center;
+    padding: 0.85rem 1rem !important;
+    font-size: 0.78rem;
   }
 }

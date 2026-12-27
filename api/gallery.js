@@ -15,11 +15,11 @@ export default withErrors(async (req, res) => {
   }
 
   const fresh = query.get("fresh") === "1" && hasValidSession(req);
-  const items = await listPhotos(type, { fresh });
+  const items = await listPhotos(type);
 
   sendJson(res, 200, { items }, {
     "Cache-Control": fresh
       ? "no-store"
-      : "public, max-age=0, s-maxage=15, stale-while-revalidate=60",
+      : "public, max-age=0, s-maxage=30, stale-while-revalidate=60",
   });
 });

@@ -2,52 +2,70 @@ import "./styles.scss";
 import { Swiper, SwiperSlide } from "swiper/react";
 import "swiper/css";
 import "swiper/css/pagination";
-import { Pagination, Autoplay } from "swiper/modules";
+import "swiper/css/navigation";
+import { Pagination, Navigation, Autoplay } from "swiper/modules";
+import { FaHandsHelping } from "react-icons/fa";
+import { Link as ScrollLink } from "react-scroll";
 import { eventsData } from "../../../utils/data";
+
 export default function Events() {
+  const pauseOnTouch = (swiper) => swiper.autoplay?.stop();
+  const resumeAfterTouch = (swiper) => swiper.autoplay?.start();
+
   return (
-    <section>
-      <div className="event-container max-width content-heading" id="/events">
-        <h2 style={{ textAlign: "center", textTransform : "capitalize",marginTop : "5vh" }}>Boost our mission by providing your support</h2>
+    <section className="initiatives-section" id="/events">
+      <div className="event-container max-width">
+        <div className="initiatives-header">
+          <span className="initiatives-badge">हमारी प्रमुख पहल • Our Initiatives</span>
+          <h2>समाज सेवा के प्रमुख अभियान</h2>
+          <span className="initiatives-underline" />
+          <p className="initiatives-sub">
+            समाज हित में चलाए जा रहे हमारे अभियानों से जुड़ें और सहयोग करें
+          </p>
+        </div>
+
         <Swiper
-          slidesPerView={3}
-          spaceBetween={50}
-          pagination={{
-            clickable: true,
-          }}
-          modules={[Pagination, Autoplay]}
+          slidesPerView={1}
+          spaceBetween={18}
+          pagination={{ clickable: true }}
+          navigation
+          modules={[Pagination, Navigation, Autoplay]}
           autoplay={{
-            delay: 7000,
+            delay: 3000,
+            disableOnInteraction: false,
+            pauseOnMouseEnter: true,
           }}
-          loop={true}
-          className="mySwiper"
+          loop={eventsData.length > 3}
+          onTouchStart={pauseOnTouch}
+          onTouchEnd={resumeAfterTouch}
+          className="initiatives-swiper"
           breakpoints={{
-            "@0.00": {
-              slidesPerView: 1,
-              spaceBetween: 10,
-            },
-            "@0.75": {
-              slidesPerView: 2,
-              spaceBetween: 20,
-            },
-            "@1.00": {
-              slidesPerView: 3,
-              spaceBetween: 40,
-            },
+            640: { slidesPerView: 2, spaceBetween: 20 },
+            1024: { slidesPerView: 3, spaceBetween: 24 },
           }}
         >
           {eventsData?.map((item, id) => (
             <SwiperSlide key={id}>
-              <div className="card">
-                <img src={`${item.img}`} alt={item.title} />
+              <article className="initiative-card">
+                <div className="initiative-img-wrap">
+                  <img src={item.img} alt={item.title} loading="lazy" />
+                  {item.date && <span className="initiative-date">{item.date}</span>}
+                </div>
                 <div className="card-content">
                   <h3>{item.title}</h3>
-                  <p style={{ color: "#291670", textAlign: "center" }}>
-                    {item.date}
-                  </p>
                   <p>{item.content}</p>
+                  <ScrollLink
+                    to="/contact"
+                    smooth
+                    duration={500}
+                    offset={-70}
+                    className="initiative-cta"
+                  >
+                    <FaHandsHelping />
+                    <span>सहयोग करें / जुड़ें</span>
+                  </ScrollLink>
                 </div>
-              </div>
+              </article>
             </SwiperSlide>
           ))}
         </Swiper>

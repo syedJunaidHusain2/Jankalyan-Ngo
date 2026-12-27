@@ -26,30 +26,30 @@ export const navData = [
 export const eventsData = [
   {
     img: banner,
-    title: "Rakt Kanti",
-    date: "Date: Ongoing",
+    title: "रक्त क्रांति (रक्तदान अभियान)",
+    date: "निरंतर जारी / Ongoing",
     content:
-      "Join us in our ongoing 'Rakt Kanti' blood donation drive to bring life-saving support to those in need. Your generous contribution of blood can make an immediate difference, offering warmth, hope, and a second chance to vulnerable individuals. ",
+      "जरूरतमंद मरीजों की जान बचाने के लिए हमारे निरंतर रक्तदान अभियान से जुड़ें। आपका एक रक्तदान किसी परिवार के लिए जीवन की नई उम्मीद बन सकता है।",
   },
   {
     img: banner2,
-    title: "Sharp Sight Camp",
-    date: "Date: 14 July 2024",
+    title: "निःशुल्क नेत्र जांच शिविर",
+    date: "14 जुलाई 2024",
     content:
-      "We successfully hosted our 'Sharp Sight Camp' on 14 July 2024, offering free eyesight checkups to the community. It was a day dedicated to promoting eye health, where our expert team provided comprehensive eye examinations to many individuals. ",
+      "समाज के लोगों के लिए निःशुल्क आंखों की जांच और परामर्श शिविर का सफल आयोजन किया गया, जिसमें बड़ी संख्या में नागरिकों को लाभ मिला।",
   },
   {
     img: banner3,
-    title: "Paudha Ropan Initiative",
-    date: "23 July 2023",
+    title: "पौधारोपण अभियान",
+    date: "23 जुलाई 2023",
     content:
-      "We successfully carried out the ' Paudha Ropan Initiative,' a tree-planting drive aimed at greening our community and contributing to a healthier environment. We came together to plant trees, helping to create a sustainable future.",
+      "पर्यावरण संरक्षण और हरियाली बढ़ाने के उद्देश्य से समिति द्वारा सामूहिक पौधारोपण किया गया, ताकि आने वाली पीढ़ी को स्वच्छ हवा मिल सके।",
   },
   {
     img: banner4,
-    title: "Winter Clothing Donation Drive",
-    date: "Date: Ongoing",
+    title: "कंबल एवं वस्त्र वितरण",
+    date: "निरंतर जारी / Ongoing",
     content:
-      "Our warmth and hope initiative aims to bring solace and warmth to those who need it the most. Donate a blanket/clothes today and help us spread kindness and generosity, offering relief during harsh winter nights.",
+      "सर्दियों में बेसहारा व जरूरतमंद लोगों को राहत पहुंचाने के लिए हम कंबल और गरम कपड़े वितरित करते हैं। आप भी इस नेक कार्य में सहयोग कर सकते हैं।",
   },
 ];

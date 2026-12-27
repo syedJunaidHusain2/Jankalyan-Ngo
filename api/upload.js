@@ -1,8 +1,8 @@
 import { requireAdmin } from "./_lib/auth.js";
-import { addPhoto, TYPES } from "./_lib/store.js";
+import { addPhoto, countPhotos, LIMITS, TYPES } from "./_lib/store.js";
 import { allowMethods, getQuery, readBuffer, sendJson, withErrors } from "./_lib/http.js";
 
-const MAX_BYTES = 4 * 1024 * 1024; // Vercel functions accept ~4.5 MB bodies; the browser shrinks photos to ~200 KB
+const MAX_BYTES = 600 * 1024; // Browser auto-optimizes photos to ~100–200 KB; 600 KB hard ceiling protects Blob storage
 
 // Look at the first bytes so we only ever store real images.
 function sniffImage(bytes) {
@@ -35,6 +35,11 @@ export default withErrors(async (req, res) => {
     date = query.get("date") || "";
     if (!title || title.length > 200) return sendJson(res, 400, { error: "invalid_title" });
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return sendJson(res, 400, { error: "invalid_date" });
+  }
+
+  const currentCount = await countPhotos(type);
+  if (currentCount >= LIMITS[type]) {
+    return sendJson(res, 409, { error: "limit_reached", limit: LIMITS[type] });
   }
 
   const bytes = await readBuffer(req, MAX_BYTES);

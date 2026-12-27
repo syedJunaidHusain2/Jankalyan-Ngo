@@ -1,85 +1,160 @@
-import { del, get, put } from "@vercel/blob";
+import { del, get, list, put } from "@vercel/blob";
 import { ConfigError } from "./http.js";
 
-// Storage layout in the Vercel Blob store:
-//   event/<time>-<random>.jpg   event photos
-//   news/<time>-<random>.jpg    news photos
-//   index.json                  { event: [...], news: [...] } - the "database"
+// Storage layout in Vercel Blob (100% immutable blobs — no overwritten index.json!):
+//   event/<random>.jpg          event photos (listed directly via list({ prefix: "event/" }))
+//   news/<random>.jpg           news photos
+//   news-meta/<random>.json     immutable { id, url, photoPath, title, date, createdAt }
 //
-// Why an index file? On the free plan Blob's `list` call counts against a small monthly quota
-// (2,000), so we never list. Only admin actions (upload/delete) write the index; visitors read it.
+// Why immutable blobs + list()?
+// Vercel Blob's public CDN caches overwritten files for >= 60s (even with useCache: false),
+// which causes stale reads and lost updates. `list()` always reads strongly-consistent origin
+// state, so uploads and deletes show up immediately with zero race conditions.
 
 export const TYPES = ["event", "news"];
-const INDEX_PATH = "index.json";
+export const LIMITS = { event: 200, news: 100 };
 
 function requireToken() {
   if (!process.env.BLOB_READ_WRITE_TOKEN) {
-    throw new ConfigError("BLOB_READ_WRITE_TOKEN is not set (create a Blob store and connect it to the project).");
+    throw new ConfigError(
+      "BLOB_READ_WRITE_TOKEN is not set (create a Blob store and connect it to the project).",
+    );
   }
 }
 
-export async function readIndex({ fresh = false } = {}) {
-  requireToken();
-  const result = await get(INDEX_PATH, { access: "public", useCache: !fresh });
-  if (!result || result.statusCode !== 200) return { event: [], news: [] };
-  const data = await new Response(result.stream).json();
-  return { event: data.event || [], news: data.news || [] };
-}
-
-async function writeIndex(index) {
-  await put(INDEX_PATH, JSON.stringify(index), {
-    access: "public",
-    allowOverwrite: true,
-    addRandomSuffix: false,
-    contentType: "application/json",
-    cacheControlMaxAge: 60, // keep the public copy fresh (minimum allowed is 60s)
-  });
+async function listAll(prefix) {
+  const blobs = [];
+  let cursor;
+  do {
+    const page = await list({ prefix, limit: 1000, cursor });
+    blobs.push(...page.blobs);
+    cursor = page.hasMore ? page.cursor : undefined;
+  } while (cursor);
+  return blobs;
 }
 
 const byNewest = (a, b) => b.createdAt.localeCompare(a.createdAt);
-const sortItems = (type, items) =>
-  [...items].sort(
-    type === "news" ? (a, b) => (b.date || "").localeCompare(a.date || "") || byNewest(a, b) : byNewest,
+
+export async function countPhotos(type) {
+  requireToken();
+  const prefix = type === "news" ? "news-meta/" : "event/";
+  const blobs = await listAll(prefix);
+  return blobs.length;
+}
+
+export async function listPhotos(type) {
+  requireToken();
+
+  if (type === "event") {
+    const blobs = await listAll("event/");
+    return blobs
+      .map((blob) => ({
+        id: blob.pathname,
+        url: blob.url,
+        thumb: blob.url,
+        title: "",
+        date: "",
+        createdAt: new Date(blob.uploadedAt).toISOString(),
+      }))
+      .sort(byNewest);
+  }
+
+  // News: list immutable metadata files and fetch them in parallel (each file is cached forever)
+  const metaBlobs = await listAll("news-meta/");
+  const items = await Promise.all(
+    metaBlobs.map(async (blob) => {
+      try {
+        const res = await fetch(blob.url);
+        if (!res.ok) return null;
+        const data = await res.json();
+        return {
+          id: blob.pathname,
+          url: data.url,
+          thumb: data.url,
+          title: data.title || "",
+          date: data.date || "",
+          createdAt: data.createdAt || new Date(blob.uploadedAt).toISOString(),
+        };
+      } catch {
+        return null;
+      }
+    }),
   );
 
-export async function listPhotos(type, options) {
-  const index = await readIndex(options);
-  return sortItems(type, index[type]).map((item) => ({ ...item, thumb: item.url }));
+  return items
+    .filter(Boolean)
+    .sort((a, b) => (b.date || "").localeCompare(a.date || "") || byNewest(a, b));
 }
 
 export async function addPhoto({ type, bytes, extension, contentType, title, date }) {
   requireToken();
-  const blob = await put(`${type}/photo.${extension}`, bytes, {
+
+  const photoBlob = await put(`${type}/photo.${extension}`, bytes, {
     access: "public",
     addRandomSuffix: true,
     contentType,
   });
-  const item = {
-    id: blob.pathname,
-    url: blob.url,
+
+  const createdAt = new Date().toISOString();
+
+  if (type === "event") {
+    return {
+      id: photoBlob.pathname,
+      url: photoBlob.url,
+      thumb: photoBlob.url,
+      title: "",
+      date: "",
+      createdAt,
+    };
+  }
+
+  const meta = {
+    url: photoBlob.url,
+    photoPath: photoBlob.pathname,
     title: title || "",
     date: date || "",
-    createdAt: new Date().toISOString(),
+    createdAt,
   };
-  const index = await readIndex({ fresh: true });
-  index[type].push(item);
-  await writeIndex(index);
-  return { ...item, thumb: item.url };
+
+  const metaBlob = await put("news-meta/item.json", JSON.stringify(meta), {
+    access: "public",
+    addRandomSuffix: true,
+    contentType: "application/json",
+  });
+
+  return {
+    id: metaBlob.pathname,
+    url: photoBlob.url,
+    thumb: photoBlob.url,
+    title: meta.title,
+    date: meta.date,
+    createdAt,
+  };
 }
 
 export async function removePhoto(id) {
   requireToken();
-  const index = await readIndex({ fresh: true });
-  let found = null;
-  for (const type of TYPES) {
-    const match = index[type].find((item) => item.id === id);
-    if (match) {
-      found = match;
-      index[type] = index[type].filter((item) => item.id !== id);
+
+  if (id.startsWith("news-meta/")) {
+    const targets = [id];
+    try {
+      const result = await get(id, { access: "public" });
+      if (result && result.statusCode === 200) {
+        const meta = await new Response(result.stream).json();
+        if (meta.photoPath) targets.push(meta.photoPath);
+        else if (meta.url) targets.push(meta.url);
+      }
+    } catch {
+      // Even if metadata read fails, still remove the metadata blob itself
     }
+    await del(targets);
+    return true;
   }
-  if (!found) return false;
-  await writeIndex(index); // update the list first so it never points at a missing file
-  await del(found.url);
-  return true;
+
+  if (id.startsWith("event/")) {
+    await del(id);
+    return true;
+  }
+
+  return false;
 }
