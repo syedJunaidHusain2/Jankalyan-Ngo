@@ -7,7 +7,7 @@ export default function FooterEnd() {
     <div className="footer-end-bar">
       <div className="footer-end-inner max-width">
         <span>U.P. Reg. No. 97AL39100</span>
-        <p>© 2016–{year} जनकल्याण समिति • All rights reserved.</p>
+        <p>© 2016–{year} इलाहाबाद जन कल्याण समिति • All rights reserved.</p>
       </div>
     </div>
   );

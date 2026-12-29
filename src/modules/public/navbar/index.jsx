@@ -34,9 +34,9 @@ export default function Navbar() {
           className="navbar-brand"
           onClick={() => handleMenuClick("/")}
         >
-          <img src={logo} alt="जनकल्याण समिति लोगो" className="navbar-logo" />
+          <img src={logo} alt="इलाहाबाद जन कल्याण समिति लोगो" className="navbar-logo" />
           <div className="navbar-brand-text">
-            <span className="brand-title">जनकल्याण समिति</span>
+            <span className="brand-title">इलाहाबाद जन कल्याण समिति</span>
             <span className="brand-sub">प्रयागराज (उ.प्र.) • NGO</span>
           </div>
         </ScrollLink>

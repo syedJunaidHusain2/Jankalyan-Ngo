@@ -51,7 +51,7 @@ export default function ContactUs() {
 
     const selectedHelp = HELP_TYPES.find((item) => item.id === helpType);
     const lines = [
-      "नमस्ते जनकल्याण समिति 🙏",
+      "नमस्ते इलाहाबाद जन कल्याण समिति 🙏",
       "",
       `👤 नाम: ${cleanName}`,
       `📞 मोबाइल: ${phone}`,

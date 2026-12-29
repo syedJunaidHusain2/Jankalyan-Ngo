@@ -1,5 +1,5 @@
 import "./styles.scss";
-import bannerImg from "../../../assets/images/banner.jpg";
+import bannerImg from "../../../assets/images/banner_main.png";
 import { Link as ScrollLink } from "react-scroll";
 import { FaImages, FaPhoneAlt } from "react-icons/fa";
 
@@ -9,7 +9,7 @@ export default function Hero() {
       <div className="hero-banner-wrap">
         <img
           src={bannerImg}
-          alt="इलाहाबाद जन कल्याण समिति — संघर्ष का लम्बा इतिहास"
+          alt="इलाहाबाद जन कल्याण समिति — एडवोकेट मोहम्मद हन्जला फारूकी, अध्यक्ष"
           className="hero-banner-img"
         />
       </div>

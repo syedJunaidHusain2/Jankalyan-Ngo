@@ -1,4 +1,5 @@
 import About from "../modules/public/about";
+import PresidentStory from "../modules/public/president";
 import ContactUs from "../modules/public/contact";
 import Events from "../modules/public/events";
 import Footer from "../modules/public/footer";
@@ -15,6 +16,7 @@ export default function Home() {
       <Navbar />
       <Hero />
       <About />
+      <PresidentStory />
       <Events />
       <News />
       <ContactUs />

@@ -14,12 +14,12 @@ export default function About() {
     <section className="about-section" id="/about">
       <div className="about-sec max-width">
         <div className="img-box">
-          <img src={banner2} alt="जनकल्याण समिति सेवा कार्य" loading="lazy" />
+          <img src={banner2} alt="इलाहाबाद जन कल्याण समिति सेवा कार्य" loading="lazy" />
         </div>
 
         <div className="about-content">
           <span className="about-badge">हमारे बारे में • About Us</span>
-          <h2>जनकल्याण समिति</h2>
+          <h2>इलाहाबाद जन कल्याण समिति</h2>
           <span className="about-underline" />
 
           <p className="about-text">

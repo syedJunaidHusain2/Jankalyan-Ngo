@@ -37,11 +37,11 @@ export default function Login({ onSuccess }) {
     <div className="admin-login">
       <form className="admin-login__card" onSubmit={handleSubmit}>
         <div className="admin-login__brand">
-          <img src={logo} alt="जनकल्याण समिति" className="admin-login__logo" />
+          <img src={logo} alt="इलाहाबाद जन कल्याण समिति" className="admin-login__logo" />
           <h1>
             <Bi hi="एडमिन लॉगिन" en="Admin Login" />
           </h1>
-          <p className="admin-login__org">जनकल्याण समिति • प्रयागराज</p>
+          <p className="admin-login__org">इलाहाबाद जन कल्याण समिति • प्रयागराज</p>
         </div>
 
         {error && (

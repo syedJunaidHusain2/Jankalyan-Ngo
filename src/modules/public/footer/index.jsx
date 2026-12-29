@@ -1,5 +1,6 @@
 import "./styles.scss";
 import Logo from "../../../assets/images/logomain.jpg";
+import ngoIdentityBanner from "../../../assets/images/ngoName_logo_regNumber.jpg";
 import {
   FaEnvelope,
   FaPhoneAlt,
@@ -27,9 +28,9 @@ export default function Footer() {
         {/* Column 1: Brand & Contact Info */}
         <div className="footer-col footer-brand-col">
           <div className="footer-brand">
-            <img src={Logo} alt="जनकल्याण समिति लोगो" className="footer-logo" />
+            <img src={Logo} alt="इलाहाबाद जन कल्याण समिति लोगो" className="footer-logo" />
             <div>
-              <h3>जनकल्याण समिति</h3>
+              <h3>इलाहाबाद जन कल्याण समिति</h3>
               <p className="footer-reg">U.P. Reg. No. 97AL39100</p>
             </div>
           </div>
@@ -128,6 +129,17 @@ export default function Footer() {
               className="footer-map"
             />
           </div>
+        </div>
+      </div>
+
+      {/* Official NGO Identity & Registration Banner */}
+      <div className="footer-banner-wrap max-width">
+        <div className="footer-ngo-banner">
+          <img
+            src={ngoIdentityBanner}
+            alt="इलाहाबाद जन कल्याण समिति — पंजीकरण संख्या 97AL39100"
+            loading="lazy"
+          />
         </div>
       </div>
     </footer>

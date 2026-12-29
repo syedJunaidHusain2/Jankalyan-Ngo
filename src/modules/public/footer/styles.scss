@@ -212,6 +212,29 @@
   display: block;
 }
 
+.footer-banner-wrap {
+  padding: 0 1.25rem 2rem !important;
+  box-sizing: border-box;
+
+  @media (max-width: 640px) {
+    padding: 0 1rem 1.5rem !important;
+  }
+}
+
+.footer-ngo-banner {
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+  background: #ffffff;
+
+  img {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+}
+
 // ---------- BOTTOM COPYRIGHT BAR ----------
 .footer-end-bar {
   width: 100%;

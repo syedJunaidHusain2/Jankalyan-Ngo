@@ -15,6 +15,7 @@ import {
 } from "react-icons/fa";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { fetchGallery } from "../../../utils/api.js";
+import collectionCollage from "../../../assets/images/collection_events_news.jpg";
 
 const formatDate = (value) => {
   if (!value) return "";
@@ -274,6 +275,45 @@ export default function News() {
           ) : (
             renderEventGrid(eventImages, 0)
           )}
+        </div>
+
+        {/* PRESS & HISTORICAL ARCHIVE COLLAGE */}
+        <div className="archive-box">
+          <div className="section-header">
+            <span className="section-badge">मीडिया कवरेज • Press &amp; Archive</span>
+            <h2>अख़बार कटिंग एवं ऐतिहासिक झलकियाँ</h2>
+            <span className="section-underline" />
+            <p className="section-sub">बड़ा करके पढ़ने के लिए तस्वीर पर टैप करें</p>
+          </div>
+
+          <button
+            type="button"
+            className="archive-card"
+            onClick={() =>
+              openLightbox(
+                [
+                  {
+                    url: collectionCollage,
+                    title: "इलाहाबाद जन कल्याण समिति — अख़बार कटिंग एवं ऐतिहासिक झलकियाँ",
+                    date: "",
+                  },
+                ],
+                0,
+              )
+            }
+            aria-label="अख़बार कटिंग एवं ऐतिहासिक झलकियाँ बड़ा करके देखें"
+          >
+            <img
+              src={collectionCollage}
+              alt="इलाहाबाद जन कल्याण समिति — अख़बार कटिंग एवं कार्यक्रमों का संग्रह"
+              className="archive-card__img"
+              loading="lazy"
+            />
+            <span className="archive-zoom-pill">
+              <FaExpandAlt aria-hidden="true" />
+              <span>बड़ा करके देखें / Zoom</span>
+            </span>
+          </button>
         </div>
       </div>
 

@@ -189,7 +189,7 @@ function Panel({ onLoggedOut }) {
           </Link>
 
           <div className="admin-topbar__brand">
-            <img src={logo} alt="जनकल्याण समिति" />
+            <img src={logo} alt="इलाहाबाद जन कल्याण समिति" />
             <span>एडमिन पैनल</span>
           </div>
 
